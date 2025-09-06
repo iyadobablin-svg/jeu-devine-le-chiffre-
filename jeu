@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jeu de Devinette | Version Moderne</title>
+    
+    <!-- Intégration de Tailwind CSS pour un design rapide et moderne -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Police de caractères depuis Google Fonts pour une meilleure typographie -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&display=swap" rel="stylesheet">
+
+    <style>
+        /* Appliquer la police Inter à toute la page pour un look cohérent */
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+    </style>
+</head>
+<body class="bg-slate-900 text-slate-100 flex items-center justify-center min-h-screen p-4">
+
+    <main class="bg-slate-800/60 backdrop-blur-sm border border-slate-700 p-8 rounded-2xl shadow-lg w-full max-w-md text-center">
+        
+        <h1 class="text-4xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-teal-300 mb-2">
+            Devine le Nombre !
+        </h1>
+        <p class="text-slate-400 mb-6">Je pense à un nombre entre 1 et 100. À toi de jouer !</p>
+
+        <div class="space-y-4">
+            <input type="number" id="userGuess" placeholder="?" class="w-full bg-slate-700 border border-slate-600 text-white text-center text-5xl font-black rounded-lg p-3 focus:ring-2 focus:ring-blue-500 focus:outline-none transition" min="1" max="100">
+            
+            <div class="flex flex-col sm:flex-row justify-center gap-4">
+                <button id="boutonDeviner" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-6 rounded-lg transition-colors duration-300 disabled:bg-slate-600 disabled:cursor-not-allowed">
+                    Deviner
+                </button>
+                <button id="boutonIndice" class="w-full bg-teal-600 hover:bg-teal-700 text-white font-bold py-3 px-6 rounded-lg transition-colors duration-300 disabled:bg-slate-600 disabled:cursor-not-allowed">
+                    Indice
+                </button>
+            </div>
+        </div>
+
+        <!-- Le bouton pour rejouer est caché par défaut -->
+        <button id="boutonRejouer" class="hidden w-full mt-4 bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-6 rounded-lg transition-colors duration-300">
+            Rejouer
+        </button>
+
+        <div class="mt-6 min-h-[100px] flex flex-col justify-center">
+            <p id="feedback" class="text-2xl font-bold transition-opacity duration-300"></p>
+            <p id="essais" class="text-slate-400 mt-2 text-base"></p>
+<p id="meilleurScore" class="text-yellow-400 font-semibold mt-2 text-base"></p>            <p id="hint" class="text-blue-300 mt-2 text-base"></p>
+<p 
+  </div>
+    </main>
+
+    <script>
+document.addEventListener('DOMContentLoaded', () => {
+
+    // Sélecteurs DOM pour un accès rapide aux éléments
+    const userGuessInput = document.querySelector('#userGuess');
+    const guessButton = document.querySelector('#boutonDeviner');
+    const hintButton = document.querySelector('#boutonIndice');
+    const replayButton = document.querySelector('#boutonRejouer');
+    const feedbackEl = document.querySelector('#feedback');
+    const attemptsEl = document.querySelector('#essais');
+    const hintEl = document.querySelector('#hint');
+    const bestScoreEl = document.querySelector('#meilleurScore'); // NOUVEAU
+
+    // Variables d'état du jeu
+    let nombreADeviner;
+    let compteur;
+    let meilleurScore = localStorage.getItem('meilleurScore') || Infinity; // NOUVEAU
+
+    // Fonction pour mettre à jour l'affichage du meilleur score
+    function afficherMeilleurScore() {
+        if (meilleurScore === Infinity) {
+            bestScoreEl.textContent = 'Meilleur score : Aucun';
+        } else {
+            bestScoreEl.textContent = `Meilleur score : ${meilleurScore} essais`;
+        }
+    }
+
+    // Fonction pour démarrer ou réinitialiser une partie
+    function nouvellePartie() {
+        nombreADeviner = Math.floor(Math.random() * 100) + 1;
+        compteur = 0;
+        
+        // Réinitialisation de l'interface utilisateur
+        feedbackEl.textContent = '';
+        attemptsEl.textContent = '';
+        hintEl.textContent = '';
+        userGuessInput.value = '';
+        
+        // Activation des commandes
+        userGuessInput.disabled = false;
+        guessButton.disabled = false;
+        hintButton.disabled = false;
+        replayButton.classList.add('hidden');
+        
+        // Afficher le meilleur score au début de la partie
+        afficherMeilleurScore(); // NOUVEAU
+        
+        // Le focus sur le champ de saisie est crucial sur mobile
+        userGuessInput.focus();
+    }
+
+    // Fonction principale de la tentative
+    function verifierTentative() {
+        const guess = parseInt(userGuessInput.value);
+
+        // Vérification de la validité de l'entrée
+        if (isNaN(guess) || guess < 1 || guess > 100) {
+            feedbackEl.textContent = 'Veuillez entrer un nombre entre 1 et 100.';
+            feedbackEl.className = 'text-2xl font-bold text-yellow-400 transition-opacity duration-300';
+            userGuessInput.value = '';
+            return;
+        }
+
+        compteur++;
+        attemptsEl.textContent = `Nombre d'essais : ${compteur}`;
+        hintEl.textContent = "";
+
+        // Logique de jeu
+        if (guess === nombreADeviner) {
+            terminerPartie();
+        } else if (guess < nombreADeviner) {
+            feedbackEl.textContent = 'Trop petit !';
+            feedbackEl.className = 'text-2xl font-bold text-red-400 transition-opacity duration-300';
+        } else {
+            feedbackEl.textContent = 'Trop grand !';
+            feedbackEl.className = 'text-2xl font-bold text-red-400 transition-opacity duration-300';
+        }
+        
+        // Vider le champ pour la prochaine tentative
+        userGuessInput.value = '';
+        userGuessInput.focus();
+    }
+
+    // Fonction pour donner un indice
+    function donnerIndice() {
+        // Indice basé sur un écart aléatoire, mais pertinent
+        const min = Math.max(1, nombreADeviner - (Math.floor(Math.random() * 10) + 1));
+        const max = Math.min(100, nombreADeviner + (Math.floor(Math.random() * 10) + 1));
+        hintEl.textContent = `Indice : Le nombre est entre ${min} et ${max}.`;
+        userGuessInput.focus();
+    }
+
+    // Fonction de fin de partie
+    function terminerPartie() {
+        feedbackEl.textContent = `Bravo ! Tu as trouvé le nombre ${nombreADeviner} en ${compteur} essais !`;
+        feedbackEl.className = 'text-2xl font-bold text-green-400 transition-opacity duration-300';
+        
+        // Logique de sauvegarde du meilleur score
+        if (compteur < meilleurScore) {
+            meilleurScore = compteur;
+            localStorage.setItem('meilleurScore', meilleurScore);
+            feedbackEl.textContent += " C'est un nouveau record ! 🎉";
+            afficherMeilleurScore(); // Met à jour l'affichage
+        }
+        
+        // Désactivation des commandes de jeu
+        userGuessInput.disabled = true;
+        guessButton.disabled = true;
+        hintButton.disabled = true;
+
+        // Affichage du bouton Rejouer
+        replayButton.classList.remove('hidden');
+        replayButton.focus();
+    }
+    
+    // Configuration des écouteurs d'événements
+    guessButton.addEventListener('click', verifierTentative);
+    hintButton.addEventListener('click', donnerIndice);
+    replayButton.addEventListener('click', nouvellePartie);
+
+    // Support de la touche "Entrée"
+    userGuessInput.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter') {
+            event.preventDefault();
+            verifierTentative();
+        }
+    });
+
+    // Démarrage de la première partie
+    nouvellePartie();
+});
+    </script>
+</body>
+</html>
